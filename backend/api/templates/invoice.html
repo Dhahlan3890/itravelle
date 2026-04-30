@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>{{ invoice.get_invoice_type_display }} {{ invoice.number }}</title>
+<style>
+  @page { size: A4; margin: 22mm 18mm 22mm 18mm; }
+  body { font-family: Helvetica, Arial, sans-serif; font-size: 10pt; color: #222; line-height: 1.35; }
+  h1 { font-size: 22pt; color: #1a1714; margin: 0 0 4pt 0; letter-spacing: 2pt; }
+  .muted { color: #777; font-size: 8.5pt; }
+  .small { font-size: 9pt; }
+  table { width: 100%; border-collapse: collapse; }
+  .hdr { margin-bottom: 14pt; }
+  .hdr .right { text-align: right; }
+  .meta td { padding: 2pt 0; }
+  .addrbox { background: #f6f3ef; padding: 8pt 10pt; border-left: 3pt solid #c9a24b; }
+  .addrbox .label { font-size: 8pt; color: #8a7a55; letter-spacing: 1pt; text-transform: uppercase; margin-bottom: 3pt; }
+  .lines th { background: #1a1714; color: #fff; padding: 6pt 8pt; text-align: left; font-size: 8.5pt; letter-spacing: 1pt; text-transform: uppercase; font-weight: normal; }
+  .lines td { padding: 6pt 8pt; border-bottom: 0.5pt solid #e5e1d8; vertical-align: top; }
+  .lines td.num, .lines th.num { text-align: right; }
+  .totals { margin-top: 14pt; }
+  .totals td { padding: 3pt 8pt; font-size: 10pt; }
+  .totals .label { text-align: right; color: #555; }
+  .totals .val { text-align: right; width: 110pt; }
+  .totals .grand td { font-weight: bold; font-size: 11.5pt; border-top: 1pt solid #1a1714; padding-top: 6pt; }
+  .status-badge { display: inline-block; padding: 3pt 9pt; border-radius: 3pt; font-size: 8pt; letter-spacing: 1pt; text-transform: uppercase; background: #c9a24b; color: #1a1714; }
+  .notes { margin-top: 22pt; padding-top: 10pt; border-top: 0.5pt solid #e5e1d8; font-size: 9pt; color: #555; }
+  .footer { position: fixed; bottom: -14mm; left: 0; right: 0; text-align: center; font-size: 8pt; color: #999; }
+</style>
+</head>
+<body>
+
+<table class="hdr">
+  <tr>
+    <td style="width: 55%;">
+      <h1>{{ organization.name|upper }}</h1>
+      {% if organization.address %}<div class="muted">{{ organization.address|linebreaksbr }}</div>{% endif %}
+      {% if organization.email or organization.phone %}
+        <div class="muted small" style="margin-top: 3pt;">
+          {% if organization.email %}{{ organization.email }}{% endif %}
+          {% if organization.email and organization.phone %} &middot; {% endif %}
+          {% if organization.phone %}{{ organization.phone }}{% endif %}
+        </div>
+      {% endif %}
+    </td>
+    <td class="right" style="width: 45%;">
+      <div style="font-size: 18pt; letter-spacing: 3pt; color: #1a1714;">{{ invoice.get_invoice_type_display|upper }}</div>
+      <div class="muted" style="margin-top: 4pt;">#{{ invoice.number|default:invoice.pk }}</div>
+      <div style="margin-top: 6pt;"><span class="status-badge">{{ invoice.get_status_display }}</span></div>
+    </td>
+  </tr>
+</table>
+
+<table class="meta" style="margin-bottom: 14pt;">
+  <tr>
+    <td style="width: 50%; vertical-align: top; padding-right: 10pt;">
+      <div class="addrbox">
+        <div class="label">Bill To</div>
+        {% if client %}
+          <div style="font-weight: bold; font-size: 11pt;">{{ client.name }}</div>
+          {% if client.address %}<div class="muted small">{{ client.address|linebreaksbr }}</div>{% endif %}
+          {% if client.email %}<div class="muted small">{{ client.email }}</div>{% endif %}
+          {% if client.phone %}<div class="muted small">{{ client.phone }}</div>{% endif %}
+        {% else %}
+          <div class="muted">—</div>
+        {% endif %}
+      </div>
+    </td>
+    <td style="width: 50%; vertical-align: top;">
+      <table style="width: 100%;">
+        <tr>
+          <td class="muted small" style="padding: 2pt 0;">Issue Date</td>
+          <td style="text-align: right; padding: 2pt 0;">{{ invoice.issue_date|date:"d M Y" }}</td>
+        </tr>
+        {% if invoice.due_date %}
+        <tr>
+          <td class="muted small" style="padding: 2pt 0;">Due Date</td>
+          <td style="text-align: right; padding: 2pt 0;">{{ invoice.due_date|date:"d M Y" }}</td>
+        </tr>
+        {% endif %}
+        <tr>
+          <td class="muted small" style="padding: 2pt 0;">Currency</td>
+          <td style="text-align: right; padding: 2pt 0;">{% if invoice.currency %}{{ invoice.currency.code }}{% else %}—{% endif %}</td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<table class="lines">
+  <thead>
+    <tr>
+      <th style="width: 52%;">Description</th>
+      <th class="num" style="width: 10%;">Qty</th>
+      <th class="num" style="width: 15%;">Unit Price</th>
+      <th class="num" style="width: 8%;">Tax %</th>
+      <th class="num" style="width: 15%;">Line Total</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for li in line_items %}
+      <tr>
+        <td>{{ li.description }}</td>
+        <td class="num">{{ li.quantity }}</td>
+        <td class="num">{{ li.unit_price|floatformat:2 }}</td>
+        <td class="num">{{ li.tax_rate|floatformat:2 }}</td>
+        <td class="num">{{ li.line_total|floatformat:2 }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="muted" style="text-align: center; padding: 18pt;">No line items</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<table class="totals">
+  <tr>
+    <td></td>
+    <td class="label">Subtotal</td>
+    <td class="val">{{ invoice.subtotal|floatformat:2 }}</td>
+  </tr>
+  <tr>
+    <td></td>
+    <td class="label">Tax</td>
+    <td class="val">{{ invoice.tax_total|floatformat:2 }}</td>
+  </tr>
+  <tr class="grand">
+    <td></td>
+    <td class="label">Total ({% if invoice.currency %}{{ invoice.currency.code }}{% else %}—{% endif %})</td>
+    <td class="val">{{ invoice.total|floatformat:2 }}</td>
+  </tr>
+</table>
+
+{% if invoice.notes %}
+  <div class="notes">
+    <div class="muted" style="font-size: 8pt; letter-spacing: 1pt; text-transform: uppercase; margin-bottom: 4pt;">Notes</div>
+    {{ invoice.notes|linebreaksbr }}
+  </div>
+{% endif %}
+
+<div class="footer">{{ organization.name }} &middot; Generated {{ invoice.issue_date|date:"d M Y" }}</div>
+
+</body>
+</html>

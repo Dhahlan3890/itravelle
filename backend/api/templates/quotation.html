@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Quotation — {{ trip.reference|default:trip.name }}</title>
+<style>
+  @page { size: A4; margin: 22mm 18mm 22mm 18mm; }
+  body { font-family: Helvetica, Arial, sans-serif; font-size: 10pt; color: #222; line-height: 1.4; }
+  h1 { font-size: 22pt; color: #1a1714; margin: 0 0 4pt 0; letter-spacing: 2pt; }
+  h2 { font-size: 12pt; color: #1a1714; margin: 16pt 0 6pt 0; letter-spacing: 1pt; text-transform: uppercase; border-bottom: 0.5pt solid #c9a24b; padding-bottom: 3pt; }
+  .muted { color: #777; font-size: 8.5pt; }
+  .small { font-size: 9pt; }
+  table { width: 100%; border-collapse: collapse; }
+  .hdr { margin-bottom: 14pt; }
+  .hdr .right { text-align: right; }
+  .addrbox { background: #f6f3ef; padding: 8pt 10pt; border-left: 3pt solid #c9a24b; }
+  .addrbox .label { font-size: 8pt; color: #8a7a55; letter-spacing: 1pt; text-transform: uppercase; margin-bottom: 3pt; }
+  .svc { margin-bottom: 10pt; padding: 8pt 10pt; background: #fbfaf7; border: 0.5pt solid #e5e1d8; }
+  .svc .type { display: inline-block; font-size: 8pt; letter-spacing: 1pt; text-transform: uppercase; background: #1a1714; color: #fff; padding: 2pt 8pt; border-radius: 2pt; }
+  .svc .title { font-weight: bold; font-size: 11pt; margin-top: 4pt; }
+  .svc .meta { color: #777; font-size: 9pt; margin-top: 2pt; }
+  .svc table.legs { margin-top: 6pt; font-size: 9pt; }
+  .svc table.legs td { padding: 2pt 0; border-bottom: 0.5pt dotted #e5e1d8; }
+  .totals { margin-top: 18pt; }
+  .totals td { padding: 3pt 8pt; font-size: 10pt; }
+  .totals .label { text-align: right; color: #555; }
+  .totals .val { text-align: right; width: 110pt; }
+  .totals .grand td { font-weight: bold; font-size: 12pt; border-top: 1pt solid #1a1714; padding-top: 6pt; color: #1a1714; }
+  .footer { position: fixed; bottom: -14mm; left: 0; right: 0; text-align: center; font-size: 8pt; color: #999; }
+</style>
+</head>
+<body>
+
+<table class="hdr">
+  <tr>
+    <td style="width: 55%;">
+      <h1>{{ organization.name|upper }}</h1>
+      {% if organization.address %}<div class="muted">{{ organization.address|linebreaksbr }}</div>{% endif %}
+    </td>
+    <td class="right" style="width: 45%;">
+      <div style="font-size: 18pt; letter-spacing: 3pt; color: #1a1714;">QUOTATION</div>
+      <div class="muted" style="margin-top: 4pt;">{% if trip.reference %}{{ trip.reference }}{% else %}#{{ trip.pk }}{% endif %}</div>
+      <div class="muted small" style="margin-top: 2pt;">{{ trip.created_at|date:"d M Y" }}</div>
+    </td>
+  </tr>
+</table>
+
+<table class="meta" style="margin-bottom: 10pt;">
+  <tr>
+    <td style="width: 50%; vertical-align: top; padding-right: 10pt;">
+      <div class="addrbox">
+        <div class="label">Prepared For</div>
+        {% if client %}
+          <div style="font-weight: bold; font-size: 11pt;">{{ client.name }}</div>
+          {% if client.email %}<div class="muted small">{{ client.email }}</div>{% endif %}
+        {% else %}
+          <div class="muted">—</div>
+        {% endif %}
+      </div>
+    </td>
+    <td style="width: 50%; vertical-align: top;">
+      <table style="width: 100%;">
+        {% if trip.start_date %}
+        <tr><td class="muted small">Travel Dates</td>
+            <td style="text-align: right;">{{ trip.start_date|date:"d M Y" }}{% if trip.end_date %} — {{ trip.end_date|date:"d M Y" }}{% endif %}</td></tr>
+        {% endif %}
+        {% if trip.nights %}
+        <tr><td class="muted small">Nights</td><td style="text-align: right;">{{ trip.nights }}</td></tr>
+        {% endif %}
+        <tr><td class="muted small">Pax</td>
+            <td style="text-align: right;">
+              {{ trip.pax_adults }} Adult{{ trip.pax_adults|pluralize }}
+              {% if trip.pax_children %}, {{ trip.pax_children }} Child{{ trip.pax_children|pluralize:"ren" }}{% endif %}
+              {% if trip.pax_infants %}, {{ trip.pax_infants }} Infant{{ trip.pax_infants|pluralize }}{% endif %}
+            </td></tr>
+        <tr><td class="muted small">Currency</td>
+            <td style="text-align: right;">{% if trip.currency %}{{ trip.currency.code }}{% else %}—{% endif %}</td></tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+{% if trip.name %}
+  <div style="font-size: 14pt; color: #1a1714; margin: 12pt 0 4pt 0;">{{ trip.name }}</div>
+{% endif %}
+{% if trip.description %}
+  <div class="muted" style="margin-bottom: 8pt;">{{ trip.description|linebreaksbr }}</div>
+{% endif %}
+
+<h2>Itinerary</h2>
+
+{% for svc in services %}
+  <div class="svc">
+    <span class="type">{{ svc.service_type|default:"service"|upper }}</span>
+    <div class="title">{{ svc.title|default:svc.description|default:"Service" }}</div>
+    <div class="meta">
+      {% if svc.supplier_name %}{{ svc.supplier_name }}{% endif %}
+      {% if svc.start_date %} &middot; {{ svc.start_date|date:"d M Y" }}{% if svc.end_date and svc.end_date != svc.start_date %} → {{ svc.end_date|date:"d M Y" }}{% endif %}{% endif %}
+    </div>
+    {% if svc.description and svc.title %}
+      <div class="small" style="margin-top: 4pt;">{{ svc.description }}</div>
+    {% endif %}
+    <table style="margin-top: 6pt;">
+      <tr>
+        <td class="muted small">Sell</td>
+        <td style="text-align: right; font-weight: bold;">
+          {% if svc.currency %}{{ svc.currency.code }}{% elif trip.currency %}{{ trip.currency.code }}{% endif %} {{ svc.sell_total|floatformat:2 }}
+        </td>
+      </tr>
+    </table>
+  </div>
+{% empty %}
+  <div class="muted" style="text-align: center; padding: 18pt;">No services quoted yet.</div>
+{% endfor %}
+
+<table class="totals">
+  <tr>
+    <td></td>
+    <td class="label">Total Cost</td>
+    <td class="val">{{ trip.total_cost|default:"0.00"|floatformat:2 }}</td>
+  </tr>
+  <tr class="grand">
+    <td></td>
+    <td class="label">Total Sell ({% if trip.currency %}{{ trip.currency.code }}{% else %}—{% endif %})</td>
+    <td class="val">{{ trip.total_sell|default:"0.00"|floatformat:2 }}</td>
+  </tr>
+</table>
+
+<div class="footer">{{ organization.name }} &middot; Quotation generated {{ trip.created_at|date:"d M Y" }}</div>
+
+</body>
+</html>
